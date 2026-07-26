@@ -1,0 +1,10 @@
+{
+  "name": "Taller Pro - Gestión de Reparaciones",
+  "description": "Sistema de gestión integral para talleres de servicio técnico con estética Dark Glassmorphism, recepción de equipos, inventario con repuestos, diagnóstico con cotizaciones dinámicas, órdenes de trabajo y tickets de impresión POS/PDF.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
