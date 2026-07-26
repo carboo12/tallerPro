@@ -1,25 +1,34 @@
 import React from 'react';
-import { 
-  Wrench, 
-  Package, 
-  FileText, 
-  Users, 
-  Search, 
-  PlusCircle, 
-  ShieldCheck, 
-  UserCheck, 
-  HardDrive, 
+import {
+  Wrench,
+  Package,
+  FileText,
+  Users,
+  Search,
+  PlusCircle,
+  ShieldCheck,
+  UserCheck,
+  HardDrive,
   QrCode,
   LayoutDashboard,
-  Layers
+  Layers,
+  Smartphone
 } from 'lucide-react';
 import { RolUsuario, Usuario } from '../types';
+
+export type TabKey =
+  | 'dashboard'
+  | 'equipos'
+  | 'diagnostico'
+  | 'inventario'
+  | 'servicios'
+  | 'clientes';
 
 interface HeaderProps {
   currentRol: RolUsuario;
   onRolChange: (rol: RolUsuario) => void;
-  activeTab: 'equipos' | 'diagnostico' | 'inventario' | 'servicios' | 'clientes';
-  onTabChange: (tab: 'equipos' | 'diagnostico' | 'inventario' | 'servicios' | 'clientes') => void;
+  activeTab: TabKey;
+  onTabChange: (tab: TabKey) => void;
   onOpenRecepcion: () => void;
   onOpenSeguimiento: () => void;
   currentUser: Usuario;
@@ -38,7 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0f19]/80 backdrop-blur-xl">
       {/* Top Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        
+
         {/* Logo & Brand */}
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 ring-1 ring-white/20">
@@ -80,11 +89,10 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center bg-slate-900/90 border border-white/10 rounded-lg p-1">
             <button
               onClick={() => onRolChange('RECEPCION')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
-                currentRol === 'RECEPCION'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${currentRol === 'RECEPCION'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
+                }`}
               title="Modo Recepción"
             >
               <UserCheck className="w-3 h-3" />
@@ -92,11 +100,10 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
             <button
               onClick={() => onRolChange('TECNICO')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
-                currentRol === 'TECNICO'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${currentRol === 'TECNICO'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
+                }`}
               title="Modo Técnico"
             >
               <Wrench className="w-3 h-3" />
@@ -104,11 +111,10 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
             <button
               onClick={() => onRolChange('ADMIN')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
-                currentRol === 'ADMIN'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${currentRol === 'ADMIN'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
+                }`}
               title="Modo Administrador"
             >
               <ShieldCheck className="w-3 h-3" />
@@ -136,24 +142,33 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center overflow-x-auto no-scrollbar border-t border-white/5 py-1">
         <nav className="flex space-x-1 sm:space-x-2 py-1">
           <button
-            onClick={() => onTabChange('equipos')}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-              activeTab === 'equipos'
-                ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
+            onClick={() => onTabChange('dashboard')}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${activeTab === 'dashboard'
+              ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
           >
             <LayoutDashboard className="w-4 h-4 text-indigo-400" />
+            <span>Dashboard</span>
+          </button>
+
+          <button
+            onClick={() => onTabChange('equipos')}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${activeTab === 'equipos'
+              ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
+          >
+            <Smartphone className="w-4 h-4 text-indigo-400" />
             <span>Recepción & Tickets</span>
           </button>
 
           <button
             onClick={() => onTabChange('diagnostico')}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-              activeTab === 'diagnostico'
-                ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${activeTab === 'diagnostico'
+              ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
           >
             <Wrench className="w-4 h-4 text-purple-400" />
             <span>Diagnóstico & Cotizaciones</span>
@@ -161,11 +176,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => onTabChange('inventario')}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-              activeTab === 'inventario'
-                ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${activeTab === 'inventario'
+              ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
           >
             <Package className="w-4 h-4 text-emerald-400" />
             <span>Inventario Repuestos</span>
@@ -173,11 +187,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => onTabChange('servicios')}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-              activeTab === 'servicios'
-                ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${activeTab === 'servicios'
+              ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
           >
             <Layers className="w-4 h-4 text-amber-400" />
             <span>Catálogo Servicios</span>
@@ -185,11 +198,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => onTabChange('clientes')}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-              activeTab === 'clientes'
-                ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${activeTab === 'clientes'
+              ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
           >
             <Users className="w-4 h-4 text-cyan-400" />
             <span>Clientes</span>

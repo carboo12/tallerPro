@@ -1,49 +1,53 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Header 
+import {
+  Header
 } from './components/Header';
-import { 
-  RecepcionModal 
+import type { TabKey } from './components/Header';
+import {
+  RecepcionModal
 } from './components/RecepcionModal';
-import { 
-  DiagnosticoWorkbench 
+import {
+  DiagnosticoWorkbench
 } from './components/DiagnosticoWorkbench';
-import { 
-  InventarioView 
+import {
+  InventarioView
 } from './components/InventarioView';
-import { 
-  ServiciosView 
+import {
+  ServiciosView
 } from './components/ServiciosView';
-import { 
-  ClientesView 
+import {
+  ClientesView
 } from './components/ClientesView';
-import { 
-  TicketPrintModal 
+import {
+  DashboardView
+} from './components/DashboardView';
+import {
+  TicketPrintModal
 } from './components/TicketPrintModal';
-import { 
-  SeguimientoModal 
+import {
+  SeguimientoModal
 } from './components/SeguimientoModal';
-import { 
-  RolUsuario, 
-  EquipoRecepcion, 
-  OrdenTrabajo, 
-  ProductoInventario, 
-  ServicioCatalogo, 
-  Cliente, 
-  EstadoEquipo, 
+import {
+  RolUsuario,
+  EquipoRecepcion,
+  OrdenTrabajo,
+  ProductoInventario,
+  ServicioCatalogo,
+  Cliente,
+  EstadoEquipo,
   Usuario,
   PrintDataResponse,
   EstadoPago
 } from './types';
-import { 
-  Wrench, 
-  Search, 
-  CheckCircle, 
-  Clock, 
-  AlertCircle, 
-  Printer, 
-  ChevronRight, 
-  LayoutDashboard, 
+import {
+  Wrench,
+  Search,
+  CheckCircle,
+  Clock,
+  AlertCircle,
+  Printer,
+  ChevronRight,
+  LayoutDashboard,
   TrendingUp,
   Smartphone,
   PlusCircle,
@@ -61,7 +65,7 @@ export default function App() {
     avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150'
   });
 
-  const [activeTab, setActiveTab] = useState<'equipos' | 'diagnostico' | 'inventario' | 'servicios' | 'clientes'>('equipos');
+  const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
 
   // Server Data States
   const [equipos, setEquipos] = useState<EquipoRecepcion[]>([]);
@@ -307,7 +311,7 @@ export default function App() {
     const matchesStatus = statusFilter === 'TODOS' || e.estado === statusFilter;
     const q = searchQuery.toLowerCase();
     const clienteName = e.cliente?.nombre_completo.toLowerCase() || '';
-    const matchesSearch = 
+    const matchesSearch =
       e.codigo_ticket.toLowerCase().includes(q) ||
       e.marca.toLowerCase().includes(q) ||
       e.modelo.toLowerCase().includes(q) ||
@@ -325,7 +329,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0b0f19] text-slate-100 flex flex-col font-sans relative">
-      
+
       {/* Background Ambient Glow Halos */}
       <div className="fixed top-0 left-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none -z-10" />
       <div className="fixed bottom-0 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none -z-10" />
@@ -343,16 +347,26 @@ export default function App() {
 
       {/* Main Content Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        
+
+        {/* ============================================================== */}
+        {/* TAB 0: DASHBOARD / REPORTES */}
+        {/* ============================================================== */}
+        {activeTab === 'dashboard' && (
+          <DashboardView
+            equipos={equipos}
+            ordenes={ordenes}
+          />
+        )}
+
         {/* ============================================================== */}
         {/* TAB 1: RECEPCIÓN & TICKETS (EQUIPOS DASHBOARD) */}
         {/* ============================================================== */}
         {activeTab === 'equipos' && (
           <div className="space-y-6">
-            
+
             {/* WORKSHOP METRICS SUMMARY BANNER */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              
+
               <div className="glass-panel p-4 flex items-center justify-between border-l-4 border-l-indigo-500">
                 <div>
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Recibidos</span>
@@ -397,9 +411,9 @@ export default function App() {
 
             {/* CONTROLS & STATUS FILTER */}
             <div className="glass-panel p-5 space-y-4">
-              
+
               <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                
+
                 {/* Search Bar */}
                 <div className="relative w-full md:w-80">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -418,11 +432,10 @@ export default function App() {
                     <button
                       key={st}
                       onClick={() => setStatusFilter(st)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
-                        statusFilter === st
-                          ? 'bg-indigo-600 text-white shadow-md'
-                          : 'bg-slate-900/60 text-slate-400 hover:text-white border border-white/5'
-                      }`}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${statusFilter === st
+                        ? 'bg-indigo-600 text-white shadow-md'
+                        : 'bg-slate-900/60 text-slate-400 hover:text-white border border-white/5'
+                        }`}
                     >
                       {st === 'TODOS' ? 'Todos' : st.replace('_', ' ')}
                     </button>
@@ -445,12 +458,11 @@ export default function App() {
                     return (
                       <div
                         key={eq.id}
-                        className={`glass-panel p-5 space-y-4 transition glass-panel-hover flex flex-col justify-between ${
-                          isSelected ? 'border-indigo-500 shadow-indigo-500/20' : ''
-                        }`}
+                        className={`glass-panel p-5 space-y-4 transition glass-panel-hover flex flex-col justify-between ${isSelected ? 'border-indigo-500 shadow-indigo-500/20' : ''
+                          }`}
                       >
                         <div className="space-y-3">
-                          
+
                           {/* Ticket Header */}
                           <div className="flex items-center justify-between">
                             <span className="font-mono text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/30">

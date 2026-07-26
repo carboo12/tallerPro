@@ -100,3 +100,20 @@ export interface PrintDataResponse {
     rfc_nit: string;
   };
 }
+
+// ============================
+// Dashboard / Reportes (Métricas calculadas en cliente)
+// ============================
+
+export interface DashboardKPIs {
+  totalEquipos: number;
+  ingresosTotales: number;       // suma de ordenes con estado_pago === 'PAGADO'
+  ticketPromedio: number;        // promedio de total de ordenes PAGADAS (0 si no hay)
+  equiposPendientes: number;     // equipos cuyo estado NO es ENTREGADO ni CANCELADO
+}
+
+export interface ItemRanking {
+  nombre: string;                // descripcion_item
+  cantidad: number;              // suma de cantidad vendida
+  ingresos: number;              // suma de subtotal generado
+}
