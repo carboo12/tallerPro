@@ -1,7 +1,11 @@
+import 'dotenv/config';
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { initDB, getDB, saveDB } from './db';
+import { initDB, getDB, saveDB, resetDataDB, restoreDBFromBuffer } from './db';
+
+
 
 const app = express();
 const PORT = 8081;
@@ -112,6 +116,48 @@ app.post('/api/v1/clientes', (req, res) => {
   const created = getOne(`SELECT * FROM clientes ORDER BY id DESC LIMIT 1`);
   res.status(201).json(created);
 });
+
+app.patch('/api/v1/clientes/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDB();
+  const cliente = getOne(`SELECT * FROM clientes WHERE id = ?`, [id]);
+  if (!cliente) return res.status(404).json({ error: 'Cliente no encontrado' });
+
+  const { nombre_completo, telefono, email, direccion } = req.body;
+  const fields: string[] = [];
+  const values: any[] = [];
+
+  if (nombre_completo != null) { fields.push('nombre_completo = ?'); values.push(nombre_completo); }
+  if (telefono != null) { fields.push('telefono = ?'); values.push(telefono); }
+  if (email != null) { fields.push('email = ?'); values.push(email); }
+  if (direccion != null) { fields.push('direccion = ?'); values.push(direccion); }
+
+  if (fields.length > 0) {
+    values.push(id);
+    db.run(`UPDATE clientes SET ${fields.join(', ')} WHERE id = ?`, values);
+    saveDB();
+  }
+
+  res.json(getOne(`SELECT * FROM clientes WHERE id = ?`, [id]));
+});
+
+app.delete('/api/v1/clientes/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDB();
+  const cliente = getOne(`SELECT * FROM clientes WHERE id = ?`, [id]);
+  if (!cliente) return res.status(404).json({ error: 'Cliente no encontrado' });
+
+  // Check if has active equipos
+  const equipos = getAll(`SELECT id FROM equipos_recepcion WHERE cliente_id = ?`, [id]);
+  if (equipos.length > 0) {
+    return res.status(400).json({ error: `No se puede eliminar: el cliente tiene ${equipos.length} equipo(s) registrado(s).` });
+  }
+
+  db.run(`DELETE FROM clientes WHERE id = ?`, [id]);
+  saveDB();
+  res.json({ success: true, message: 'Cliente eliminado correctamente' });
+});
+
 
 // 3. EQUIPOS Y RECEPCIÓN
 app.get('/api/v1/equipos', (req, res) => {
@@ -307,7 +353,7 @@ app.patch('/api/v1/productos/:id', (req, res) => {
   const values: any[] = [];
 
   for (const [key, val] of Object.entries(updates)) {
-    if (['nombre', 'descripcion', 'codigo_barras'].includes(key)) {
+    if (['nombre', 'descripcion', 'codigo_barras', 'categoria'].includes(key)) {
       fields.push(`${key} = ?`);
       values.push(val);
     } else if (['precio_venta', 'costo_compra', 'stock', 'stock_minimo'].includes(key)) {
@@ -324,6 +370,19 @@ app.patch('/api/v1/productos/:id', (req, res) => {
 
   res.json(getOne(`SELECT * FROM productos_inventario WHERE id = ?`, [id]));
 });
+
+app.delete('/api/v1/productos/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDB();
+  const prod = getOne(`SELECT * FROM productos_inventario WHERE id = ?`, [id]);
+  if (!prod) return res.status(404).json({ error: 'Producto no encontrado' });
+
+  db.run(`DELETE FROM productos_inventario WHERE id = ?`, [id]);
+  saveDB();
+  res.json({ success: true, message: 'Producto eliminado correctamente' });
+});
+
+
 
 // 5. CATÁLOGO DE SERVICIOS
 app.get('/api/v1/servicios', (_req, res) => {
@@ -351,6 +410,46 @@ app.post('/api/v1/servicios', (req, res) => {
 
   res.status(201).json(getOne(`SELECT * FROM servicios_catalogo ORDER BY id DESC LIMIT 1`));
 });
+
+app.patch('/api/v1/servicios/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDB();
+  const serv = getOne(`SELECT * FROM servicios_catalogo WHERE id = ?`, [id]);
+  if (!serv) return res.status(404).json({ error: 'Servicio no encontrado' });
+
+  const { nombre_servicio, descripcion, precio_base } = req.body;
+  const fields: string[] = [];
+  const values: any[] = [];
+
+  if (nombre_servicio != null) { fields.push('nombre_servicio = ?'); values.push(nombre_servicio); }
+  if (descripcion != null) { fields.push('descripcion = ?'); values.push(descripcion); }
+  if (precio_base !== undefined) {
+    const p = precio_base === null || precio_base === '' || isNaN(Number(precio_base)) ? null : Number(precio_base);
+    fields.push('precio_base = ?'); values.push(p);
+  }
+
+  if (fields.length > 0) {
+    values.push(id);
+    db.run(`UPDATE servicios_catalogo SET ${fields.join(', ')} WHERE id = ?`, values);
+    saveDB();
+  }
+
+  const updated = getOne(`SELECT * FROM servicios_catalogo WHERE id = ?`, [id]);
+  res.json({ ...updated, es_precio_variable: updated.precio_base === null });
+});
+
+app.delete('/api/v1/servicios/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const db = getDB();
+  const serv = getOne(`SELECT * FROM servicios_catalogo WHERE id = ?`, [id]);
+  if (!serv) return res.status(404).json({ error: 'Servicio no encontrado' });
+
+  db.run(`DELETE FROM servicios_catalogo WHERE id = ?`, [id]);
+  saveDB();
+  res.json({ success: true, message: 'Servicio eliminado correctamente' });
+});
+
+
 
 // 6. ÓRDENES DE TRABAJO
 app.get('/api/v1/ordenes', (_req, res) => {
@@ -584,24 +683,200 @@ app.get('/api/v1/ordenes/:id/print', (req, res) => {
   if (!equipo) return res.status(404).json({ error: 'Equipo no encontrado' });
 
   const cliente = getOne(`SELECT * FROM clientes WHERE id = ?`, [equipo.cliente_id]);
+  const tallerConfig = getOne(`SELECT * FROM configuracion_taller WHERE id = 1`) || {
+    nombre_taller: 'TALLER PRO - SERVICIO TÉCNICO',
+    direccion: 'Av. Tecnológico #1020, Col. Centro, CDMX',
+    telefono: '+52 55 5000 8800',
+    email: 'soporte@tallerpro.com',
+    rfc_nit: 'TPR-260725-HK9',
+    mensaje_pie: 'Gracias por su preferencia.',
+    logo_url: ''
+  };
 
   res.json({
     orden,
     equipo,
     cliente,
     taller: {
-      nombre: 'TALLER PRO - SERVICIO TÉCNICO',
-      direccion: 'Av. Tecnológico #1020, Col. Centro, CDMX',
-      telefono: '+52 55 5000 8800',
-      email: 'soporte@tallerpro.com',
-      rfc_nit: 'TPR-260725-HK9'
+      nombre: tallerConfig.nombre_taller,
+      direccion: tallerConfig.direccion,
+      telefono: tallerConfig.telefono,
+      email: tallerConfig.email,
+      rfc_nit: tallerConfig.rfc_nit,
+      mensaje_pie: tallerConfig.mensaje_pie,
+      logo_url: tallerConfig.logo_url
     }
   });
 });
 
+// 7.B LICENCIAS
+app.get('/api/v1/licencia', (_req, res) => {
+  const licencia = getOne(`SELECT * FROM licencias ORDER BY id DESC LIMIT 1`);
+  if (!licencia) {
+    return res.json({ valida: false, mensaje: 'No hay licencia registrada' });
+  }
+
+  const hoy = new Date().toISOString().substring(0, 10);
+  const estaVencida = licencia.fecha_vencimiento < hoy;
+  const diasRestantes = Math.ceil((new Date(licencia.fecha_vencimiento).getTime() - new Date(hoy).getTime()) / (1000 * 3600 * 24));
+
+  res.json({
+    valida: licencia.activa === 1 && !estaVencida,
+    licencia,
+    estaVencida,
+    diasRestantes: Math.max(0, diasRestantes)
+  });
+});
+
+app.post('/api/v1/licencia/activar', (req, res) => {
+  const { llave_licencia, cliente_licencia } = req.body;
+  if (!llave_licencia) {
+    return res.status(400).json({ error: 'La llave de licencia es obligatoria.' });
+  }
+
+  const hoy = new Date();
+  const fechaEmision = hoy.toISOString().substring(0, 10);
+  const fechaVencimiento = new Date(hoy.setFullYear(hoy.getFullYear() + 1)).toISOString().substring(0, 10);
+
+  const db = getDB();
+  db.run(
+    `INSERT INTO licencias (llave_licencia, cliente_licencia, fecha_emision, fecha_vencimiento, activa)
+     VALUES (?, ?, ?, ?, 1)`,
+    [llave_licencia, cliente_licencia || 'Cliente TallerPro', fechaEmision, fechaVencimiento]
+  );
+  saveDB();
+
+  const nueva = getOne(`SELECT * FROM licencias ORDER BY id DESC LIMIT 1`);
+  res.json({ success: true, mensaje: 'Licencia activada por 1 año.', licencia: nueva });
+});
+
+// 7.C CONFIGURACIÓN DEL TALLER
+app.get('/api/v1/configuracion', (_req, res) => {
+  let config = getOne(`SELECT * FROM configuracion_taller WHERE id = 1`);
+  if (!config) {
+    const db = getDB();
+    db.run(
+      `INSERT INTO configuracion_taller (id, nombre_taller, direccion, telefono, email, rfc_nit, mensaje_pie, logo_url)
+       VALUES (1, 'TALLER PRO - SERVICIO TÉCNICO', 'Av. Tecnológico #1020, Col. Centro, CDMX', '+52 55 5000 8800', 'soporte@tallerpro.com', 'TPR-260725-HK9', 'Garantía de 30 días en reparación.', '')`
+    );
+    saveDB();
+    config = getOne(`SELECT * FROM configuracion_taller WHERE id = 1`);
+  }
+  res.json(config);
+});
+
+app.patch('/api/v1/configuracion', (req, res) => {
+  const { nombre_taller, direccion, telefono, email, rfc_nit, mensaje_pie, logo_url } = req.body;
+  const db = getDB();
+
+  db.run(
+    `UPDATE configuracion_taller
+     SET nombre_taller = ?, direccion = ?, telefono = ?, email = ?, rfc_nit = ?, mensaje_pie = ?, logo_url = ?
+     WHERE id = 1`,
+    [nombre_taller || '', direccion || '', telefono || '', email || '', rfc_nit || '', mensaje_pie || '', logo_url || '']
+  );
+  saveDB();
+
+  res.json(getOne(`SELECT * FROM configuracion_taller WHERE id = 1`));
+});
+
+
+// 8. USUARIOS (para asignación de técnico)
+app.get('/api/v1/usuarios', (_req, res) => {
+  const users = getAll(`SELECT id, nombre, email, rol, activo, avatar_url FROM usuarios WHERE activo = 1 ORDER BY rol, nombre`);
+  res.json(users);
+});
+
+// 9. GEMINI AI – Asistente de Diagnóstico Técnico
+app.post('/api/v1/gemini/diagnostico', async (req, res) => {
+  const { falla_reportada, notas_tecnicas, tipo_equipo, marca, modelo } = req.body;
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({ error: 'API key de Gemini no configurada. Agrega GEMINI_API_KEY en el archivo .env' });
+  }
+
+  try {
+    const prompt = `Eres un técnico experto en reparación de dispositivos electrónicos. Analiza la siguiente falla y proporciona un diagnóstico técnico detallado y pasos de solución.
+
+Dispositivo: ${tipo_equipo} ${marca} ${modelo}
+Falla reportada por el cliente: ${falla_reportada}
+Notas técnicas del técnico: ${notas_tecnicas || 'Ninguna por el momento'}
+
+Proporciona:
+1. Posibles causas (de la más a la menos probable)
+2. Diagnóstico técnico estimado
+3. Procedimiento de reparación recomendado paso a paso
+4. Repuestos y herramientas necesarios
+5. Estimado de dificultad (Baja / Media / Alta / Especialista)
+
+Responde en español, de forma clara y profesional.`;
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 1500 }
+      })
+    });
+
+    if (!response.ok) {
+      const errData = await response.json() as any;
+      return res.status(502).json({ error: `Error de Gemini API: ${errData?.error?.message || response.statusText}` });
+    }
+
+    const data = await response.json() as any;
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No se pudo generar respuesta.';
+    res.json({ diagnostico: text });
+
+  } catch (err: any) {
+    res.status(500).json({ error: `Error al consultar Gemini: ${err.message}` });
+  }
+});
+
+// 10. ADMINISTRACIÓN DE BASE DE DATOS (LIMPIEZA, BACKUP Y RESTAURACIÓN)
+app.post('/api/v1/admin/db/reset', (_req, res) => {
+  try {
+    resetDataDB();
+    res.json({ success: true, mensaje: 'Base de datos limpiada correctamente. La estructura y los usuarios permanecen intactos.' });
+  } catch (err: any) {
+    res.status(500).json({ error: `Error al limpiar base de datos: ${err.message}` });
+  }
+});
+
+app.get('/api/v1/admin/db/backup', (_req, res) => {
+  try {
+    const dbPath = path.join(process.cwd(), 'tallerpro.sqlite');
+    if (!fs.existsSync(dbPath)) {
+      return res.status(404).json({ error: 'Archivo de base de datos no encontrado.' });
+    }
+    const fecha = new Date().toISOString().substring(0, 10);
+    res.download(dbPath, `tallerpro_backup_${fecha}.sqlite`);
+  } catch (err: any) {
+    res.status(500).json({ error: `Error al generar respaldo: ${err.message}` });
+  }
+});
+
+app.post('/api/v1/admin/db/restore', async (req, res) => {
+  try {
+    const { base64Data } = req.body;
+    if (!base64Data) {
+      return res.status(400).json({ error: 'No se enviaron datos válidos para restaurar.' });
+    }
+    const buffer = Buffer.from(base64Data, 'base64');
+    await restoreDBFromBuffer(buffer);
+    res.json({ success: true, mensaje: 'Base de datos restaurada con éxito.' });
+  } catch (err: any) {
+    res.status(500).json({ error: `Error al restaurar base de datos: ${err.message}` });
+  }
+});
+
+
 // ==========================================
 // VITE MIDDLEWARE & STATIC SERVER
 // ==========================================
+
 
 async function startServer() {
   await initDB();

@@ -32,6 +32,25 @@ export function saveDB(): void {
   fs.writeFileSync(DB_PATH, buffer);
 }
 
+export function resetDataDB(): void {
+  const database = getDB();
+  database.run(`DELETE FROM orden_detalles`);
+  database.run(`DELETE FROM ordenes_trabajo`);
+  database.run(`DELETE FROM equipos_recepcion`);
+  database.run(`DELETE FROM productos_inventario`);
+  database.run(`DELETE FROM servicios_catalogo`);
+  database.run(`DELETE FROM clientes`);
+  database.run(`DELETE FROM sqlite_sequence WHERE name IN ('orden_detalles','ordenes_trabajo','equipos_recepcion','productos_inventario','servicios_catalogo','clientes')`);
+  saveDB();
+}
+
+export async function restoreDBFromBuffer(buffer: Buffer): Promise<void> {
+  const SQL = await initSqlJs();
+  db = new SQL.Database(buffer);
+  saveDB();
+}
+
+
 function createSchema(): void {
   db.run(`
     CREATE TABLE IF NOT EXISTS usuarios (
@@ -58,6 +77,7 @@ function createSchema(): void {
       codigo_barras TEXT,
       nombre TEXT NOT NULL,
       descripcion TEXT DEFAULT '',
+      categoria TEXT DEFAULT 'General',
       precio_venta REAL NOT NULL,
       costo_compra REAL NOT NULL,
       stock INTEGER NOT NULL DEFAULT 0,
@@ -115,8 +135,30 @@ function createSchema(): void {
       subtotal REAL NOT NULL,
       FOREIGN KEY (orden_id) REFERENCES ordenes_trabajo(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS licencias (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      llave_licencia TEXT NOT NULL UNIQUE,
+      cliente_licencia TEXT NOT NULL,
+      fecha_emision TEXT NOT NULL,
+      fecha_vencimiento TEXT NOT NULL,
+      activa INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS configuracion_taller (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nombre_taller TEXT NOT NULL,
+      direccion TEXT DEFAULT '',
+      telefono TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      rfc_nit TEXT DEFAULT '',
+      mensaje_pie TEXT DEFAULT '',
+      logo_url TEXT DEFAULT ''
+    );
   `);
 }
+
+
 
 function seedData(): void {
   const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
@@ -159,4 +201,15 @@ function seedData(): void {
   db.run(`INSERT INTO orden_detalles (id, orden_id, tipo_item, producto_id, servicio_id, descripcion_item, cantidad, precio_unitario, subtotal) VALUES (1, 1, 'PRODUCTO', 1, NULL, 'Pantalla OLED iPhone 13 Original', 1, 2450.00, 2450.00)`);
   db.run(`INSERT INTO orden_detalles (id, orden_id, tipo_item, producto_id, servicio_id, descripcion_item, cantidad, precio_unitario, subtotal) VALUES (2, 1, 'SERVICIO', NULL, 1, 'Mantenimiento Preventivo / Limpieza Térmica', 1, 450.00, 450.00)`);
   db.run(`INSERT INTO orden_detalles (id, orden_id, tipo_item, producto_id, servicio_id, descripcion_item, cantidad, precio_unitario, subtotal) VALUES (3, 3, 'SERVICIO', NULL, 3, 'Reballing / Reemplazo Puerto HDMI PS5 (Valoración técnica)', 1, 1850.00, 1850.00)`);
+
+  // Licencia por defecto (Válida por 1 año)
+  const hoy = new Date();
+  const proximoAno = new Date();
+  proximoAno.setFullYear(hoy.getFullYear() + 1);
+
+  db.run(`INSERT INTO licencias (id, llave_licencia, cliente_licencia, fecha_emision, fecha_vencimiento, activa) VALUES (1, 'TLR-PRO-2026-ANNUAL-9821', 'Taller Pro Sucursal Central', '${hoy.toISOString().substring(0, 10)}', '${proximoAno.toISOString().substring(0, 10)}', 1)`);
+
+  // Configuración del taller
+  db.run(`INSERT INTO configuracion_taller (id, nombre_taller, direccion, telefono, email, rfc_nit, mensaje_pie, logo_url) VALUES (1, 'TALLER PRO - SERVICIO TÉCNICO', 'Av. Tecnológico #1020, Col. Centro, CDMX', '+52 55 5000 8800', 'soporte@tallerpro.com', 'TPR-260725-HK9', 'Gracias por su preferencia. Garantía de 30 días en mano de obra y refacciones aplicadas.', '')`);
 }
+

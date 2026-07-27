@@ -45,6 +45,7 @@ export interface ProductoInventario {
   codigo_barras?: string;
   nombre: string;
   descripcion?: string;
+  categoria?: string;
   precio_venta: number;
   costo_compra: number;
   stock: number;
@@ -101,6 +102,33 @@ export interface PrintDataResponse {
   };
 }
 
+export interface Licencia {
+  id: number;
+  llave_licencia: string;
+  cliente_licencia: string;
+  fecha_emision: string;
+  fecha_vencimiento: string;
+  activa: number;
+}
+
+export interface LicenciaEstado {
+  valida: boolean;
+  licencia?: Licencia;
+  estaVencida?: boolean;
+  diasRestantes?: number;
+}
+
+export interface ConfiguracionTaller {
+  id: number;
+  nombre_taller: string;
+  direccion: string;
+  telefono: string;
+  email: string;
+  rfc_nit: string;
+  mensaje_pie: string;
+  logo_url: string;
+}
+
 // ============================
 // Dashboard / Reportes (Métricas calculadas en cliente)
 // ============================
@@ -117,3 +145,5 @@ export interface ItemRanking {
   cantidad: number;              // suma de cantidad vendida
   ingresos: number;              // suma de subtotal generado
 }
+
+

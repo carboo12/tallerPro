@@ -264,9 +264,10 @@ export const TicketPrintModal: React.FC<TicketPrintModalProps> = ({
                     </div>
                   )}
                   <p className="text-[9px] text-gray-500 italic">
-                    Garantía de 30 días sobre repuestos e intervención realizada.
+                    {taller.mensaje_pie || 'Garantía de 30 días sobre repuestos e intervención realizada.'}
                   </p>
                 </div>
+
 
               </div>
             ) : (

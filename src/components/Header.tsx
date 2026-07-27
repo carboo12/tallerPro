@@ -12,7 +12,9 @@ import {
   QrCode,
   LayoutDashboard,
   Layers,
-  Smartphone
+  Smartphone,
+  LogOut,
+  Settings
 } from 'lucide-react';
 import { RolUsuario, Usuario } from '../types';
 
@@ -32,7 +34,10 @@ interface HeaderProps {
   onOpenRecepcion: () => void;
   onOpenSeguimiento: () => void;
   currentUser: Usuario;
+  onLogout?: () => void;
+  onOpenConfiguracion?: () => void;
 }
+
 
 export const Header: React.FC<HeaderProps> = ({
   currentRol,
@@ -42,7 +47,10 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenRecepcion,
   onOpenSeguimiento,
   currentUser,
+  onLogout,
+  onOpenConfiguracion,
 }) => {
+
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0f19]/80 backdrop-blur-xl">
       {/* Top Bar */}
@@ -122,7 +130,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
 
-          {/* User Avatar */}
+          {/* User Avatar + Logout */}
           <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-white/10">
             <img
               src={currentUser.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
@@ -133,7 +141,26 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="font-semibold text-slate-200">{currentUser.nombre}</div>
               <div className="text-[10px] text-indigo-400 font-mono">{currentRol}</div>
             </div>
+            {onOpenConfiguracion && (
+              <button
+                onClick={onOpenConfiguracion}
+                title="Configuración y Licencia"
+                className="ml-1 p-1.5 text-slate-400 hover:text-indigo-300 hover:bg-white/10 rounded-lg transition"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            )}
+            {onLogout && (
+              <button
+                onClick={onLogout}
+                title="Cerrar Sesión"
+                className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
+
         </div>
 
       </div>
