@@ -60,10 +60,34 @@ Su interfaz de usuario cuenta con un estilo premium **Dark Glassmorphism**, dise
 - Registro centralizado de clientes con información de contacto.
 - Historial completo de equipos ingresados y facturación asociada por cliente.
 
-### 🤖 7. Diagnóstico Inteligente asistido por IA (Google Gemini API)
-- Integración opcional del SDK de Google Gemini para asistencia en diagnósticos técnicos complejos y sugerencias de reparación basadas en la falla reportada.
+### 🔐 7. Autenticación Real Multiusuario & Control de Acceso
+- **Soporte de Roles Integrado**: Inicio de sesión seguro para Administradores (`ADMIN`), Técnicos (`TECNICO`) y Personal de Recepción (`RECEPCION`).
+- **Control de Sesión**: Generación y persistencia de tokens de acceso (`localStorage`) con cierre de sesión seguro.
+- **Asignación de Técnicos**: Asignación y cambio de técnico responsable directamente desde el banco de trabajo de diagnóstico.
+
+### 🔑 8. Sistema de Licencia Anual
+- **Validación de Suscripción**: Control de fecha de emisión, fecha de expiración anual y estado de vigencia.
+- **Bloqueo Automático (`LicenciaBloqueoModal`)**: Protección que impide el uso no autorizado si la suscripción anual caduca.
+- **Activación y Renovación**: Módulo de ingreso y activación de llaves de seriales desde la pestaña de ajustes.
+
+### 🏢 9. Personalización del Taller & Tickets
+- **Configuración de Datos del Establecimiento**: Nombre del taller, RFC/NIT/Registro Fiscal, teléfonos, correo, dirección física y logo.
+- **Términos y Garantías Configurables**: Impresión dinámica del mensaje de política de garantía al pie de cada ticket entregado al cliente.
+
+### 💾 10. Mantenimiento, Limpieza & Respaldos de BD
+- **Exportación de Copias de Seguridad (Backup)**: Descarga directa del archivo de base de datos SQLite (`.sqlite`) con estampilla de fecha y hora.
+- **Restauración (Restore)**: Carga de archivos de respaldo `.sqlite` previos para recuperación de información.
+- **Limpieza Total (Reset)**: Función de vaciado de datos operacionales de prueba manteniendo usuarios, licencias y estructura limpia para producción.
+
+### 📜 11. Historial de Auditoría & Logs del Sistema
+- **Registro Automático de Eventos**: Monitoreo de acciones clave (inicios de sesión, creación/edición/eliminación de clientes, repuestos, servicios, equipos y operaciones de BD).
+- **Visor de Auditoría (`LogsModal`)**: Interfaz para administradores con filtro de búsqueda por palabra clave, usuario o acción.
+
+### 🤖 12. Asistente de Diagnóstico Técnico con IA (Google Gemini API)
+- **Integración con Google Gemini**: Evaluación inteligente de fallas reportadas y notas del técnico para sugerir causas, procedimientos paso a paso y lista de insumos requeridos.
 
 ---
+
 
 ## 💻 Tecnologías
 

@@ -12,7 +12,9 @@ import { SeguimientoModal } from "./components/SeguimientoModal";
 import { LoginView } from "./components/LoginView";
 import { ConfiguracionModal } from "./components/ConfiguracionModal";
 import { LicenciaBloqueoModal } from "./components/LicenciaBloqueoModal";
+import { LogsModal } from "./components/LogsModal";
 import { useToast } from "./components/ToastProvider";
+
 import {
   RolUsuario,
   EquipoRecepcion,
@@ -86,8 +88,10 @@ export default function App() {
   const [isSeguimientoOpen, setIsSeguimientoOpen] = useState(false);
   const [isPrintOpen, setIsPrintOpen] = useState(false);
   const [isConfiguracionOpen, setIsConfiguracionOpen] = useState(false);
+  const [isLogsOpen, setIsLogsOpen] = useState(false);
   const [printData, setPrintData] = useState<PrintDataResponse | null>(null);
   const [licenciaEstado, setLicenciaEstado] = useState<LicenciaEstado | null>(null);
+
 
   // Load initial data
   useEffect(() => {
@@ -425,7 +429,9 @@ export default function App() {
         currentUser={currentUser}
         onLogout={handleLogout}
         onOpenConfiguracion={() => setIsConfiguracionOpen(true)}
+        onOpenLogs={() => setIsLogsOpen(true)}
       />
+
 
       {/* Main Content Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -665,12 +671,16 @@ export default function App() {
         onLicenciaActualizada={fetchLicencia}
         onDataResetOrRestored={fetchInitialData}
       />
-
+      <LogsModal
+        isOpen={isLogsOpen}
+        onClose={() => setIsLogsOpen(false)}
+      />
       <LicenciaBloqueoModal
         licenciaEstado={licenciaEstado}
         onLicenciaActivada={fetchLicencia}
       />
     </div>
+
   );
 }
 

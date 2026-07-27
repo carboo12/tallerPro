@@ -155,8 +155,32 @@ function createSchema(): void {
       mensaje_pie TEXT DEFAULT '',
       logo_url TEXT DEFAULT ''
     );
+
+    CREATE TABLE IF NOT EXISTS logs_auditoria (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id INTEGER,
+      usuario_nombre TEXT NOT NULL,
+      accion TEXT NOT NULL,
+      detalle TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 }
+
+export function registrarLog(usuarioId: number | null, usuarioNombre: string, accion: string, detalle: string): void {
+  try {
+    const database = getDB();
+    const ts = new Date().toISOString().replace('T', ' ').substring(0, 19);
+    database.run(
+      `INSERT INTO logs_auditoria (usuario_id, usuario_nombre, accion, detalle, created_at) VALUES (?, ?, ?, ?, ?)`,
+      [usuarioId, usuarioNombre || 'Sistema', accion, detalle, ts]
+    );
+    saveDB();
+  } catch (err) {
+    console.error('Error al registrar log de auditoría:', err);
+  }
+}
+
 
 
 

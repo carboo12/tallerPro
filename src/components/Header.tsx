@@ -14,7 +14,8 @@ import {
   Layers,
   Smartphone,
   LogOut,
-  Settings
+  Settings,
+  ScrollText
 } from 'lucide-react';
 import { RolUsuario, Usuario } from '../types';
 
@@ -36,7 +37,9 @@ interface HeaderProps {
   currentUser: Usuario;
   onLogout?: () => void;
   onOpenConfiguracion?: () => void;
+  onOpenLogs?: () => void;
 }
+
 
 
 export const Header: React.FC<HeaderProps> = ({
@@ -49,7 +52,9 @@ export const Header: React.FC<HeaderProps> = ({
   currentUser,
   onLogout,
   onOpenConfiguracion,
+  onOpenLogs,
 }) => {
+
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0f19]/80 backdrop-blur-xl">
@@ -141,11 +146,20 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="font-semibold text-slate-200">{currentUser.nombre}</div>
               <div className="text-[10px] text-indigo-400 font-mono">{currentRol}</div>
             </div>
+            {onOpenLogs && currentRol === 'ADMIN' && (
+              <button
+                onClick={onOpenLogs}
+                title="Logs de Auditoría"
+                className="ml-1 p-1.5 text-slate-400 hover:text-indigo-300 hover:bg-white/10 rounded-lg transition"
+              >
+                <ScrollText className="w-4 h-4" />
+              </button>
+            )}
             {onOpenConfiguracion && (
               <button
                 onClick={onOpenConfiguracion}
                 title="Configuración y Licencia"
-                className="ml-1 p-1.5 text-slate-400 hover:text-indigo-300 hover:bg-white/10 rounded-lg transition"
+                className="p-1.5 text-slate-400 hover:text-indigo-300 hover:bg-white/10 rounded-lg transition"
               >
                 <Settings className="w-4 h-4" />
               </button>
@@ -160,6 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
           </div>
+
 
         </div>
 

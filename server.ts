@@ -3,7 +3,8 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { initDB, getDB, saveDB, resetDataDB, restoreDBFromBuffer } from './db';
+import { initDB, getDB, saveDB, resetDataDB, restoreDBFromBuffer, registrarLog } from './db';
+
 
 
 
@@ -67,6 +68,8 @@ app.post('/api/v1/auth/login', (req, res) => {
     return res.status(401).json({ error: 'Usuario no encontrado' });
   }
 
+  registrarLog(user.id, user.nombre, 'INICIO_SESION', `Inicio de sesión exitoso como rol ${user.rol}`);
+
   return res.json({
     token: `jwt_mock_token_${user.id}_${Date.now()}`,
     usuario: {
@@ -78,6 +81,7 @@ app.post('/api/v1/auth/login', (req, res) => {
     }
   });
 });
+
 
 app.get('/api/v1/auth/me', (_req, res) => {
   const user = getOne(`SELECT * FROM usuarios WHERE id = 1`);
@@ -114,6 +118,7 @@ app.post('/api/v1/clientes', (req, res) => {
   saveDB();
 
   const created = getOne(`SELECT * FROM clientes ORDER BY id DESC LIMIT 1`);
+  registrarLog(null, 'Usuario', 'CREAR_CLIENTE', `Registro de cliente #${created.id}: ${created.nombre_completo}`);
   res.status(201).json(created);
 });
 
@@ -136,6 +141,7 @@ app.patch('/api/v1/clientes/:id', (req, res) => {
     values.push(id);
     db.run(`UPDATE clientes SET ${fields.join(', ')} WHERE id = ?`, values);
     saveDB();
+    registrarLog(null, 'Usuario', 'EDITAR_CLIENTE', `Actualización de cliente #${id}: ${nombre_completo || cliente.nombre_completo}`);
   }
 
   res.json(getOne(`SELECT * FROM clientes WHERE id = ?`, [id]));
@@ -155,8 +161,10 @@ app.delete('/api/v1/clientes/:id', (req, res) => {
 
   db.run(`DELETE FROM clientes WHERE id = ?`, [id]);
   saveDB();
+  registrarLog(null, 'Usuario', 'ELIMINAR_CLIENTE', `Eliminación de cliente #${id}: ${cliente.nombre_completo}`);
   res.json({ success: true, message: 'Cliente eliminado correctamente' });
 });
+
 
 
 // 3. EQUIPOS Y RECEPCIÓN
@@ -839,6 +847,7 @@ Responde en español, de forma clara y profesional.`;
 app.post('/api/v1/admin/db/reset', (_req, res) => {
   try {
     resetDataDB();
+    registrarLog(1, 'Administrador', 'MANTENIMIENTO_BD', 'Vaciado completo de registros operacionales de la base de datos.');
     res.json({ success: true, mensaje: 'Base de datos limpiada correctamente. La estructura y los usuarios permanecen intactos.' });
   } catch (err: any) {
     res.status(500).json({ error: `Error al limpiar base de datos: ${err.message}` });
@@ -851,6 +860,7 @@ app.get('/api/v1/admin/db/backup', (_req, res) => {
     if (!fs.existsSync(dbPath)) {
       return res.status(404).json({ error: 'Archivo de base de datos no encontrado.' });
     }
+    registrarLog(1, 'Administrador', 'RESPALDO_BD', 'Descarga de copia de seguridad SQLite.');
     const fecha = new Date().toISOString().substring(0, 10);
     res.download(dbPath, `tallerpro_backup_${fecha}.sqlite`);
   } catch (err: any) {
@@ -866,11 +876,29 @@ app.post('/api/v1/admin/db/restore', async (req, res) => {
     }
     const buffer = Buffer.from(base64Data, 'base64');
     await restoreDBFromBuffer(buffer);
+    registrarLog(1, 'Administrador', 'RESTAURACION_BD', 'Restauración completa de base de datos desde archivo subido.');
     res.json({ success: true, mensaje: 'Base de datos restaurada con éxito.' });
   } catch (err: any) {
     res.status(500).json({ error: `Error al restaurar base de datos: ${err.message}` });
   }
 });
+
+// 11. LOGS DE AUDITORÍA
+app.get('/api/v1/admin/logs', (req, res) => {
+  const { query } = req.query;
+  let sql = `SELECT * FROM logs_auditoria`;
+  const params: any[] = [];
+
+  if (query) {
+    const q = `%${query}%`;
+    sql += ` WHERE LOWER(usuario_nombre) LIKE LOWER(?) OR LOWER(accion) LIKE LOWER(?) OR LOWER(detalle) LIKE LOWER(?)`;
+    params.push(q, q, q);
+  }
+
+  sql += ` ORDER BY id DESC LIMIT 200`;
+  res.json(getAll(sql, params));
+});
+
 
 
 // ==========================================
